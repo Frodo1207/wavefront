@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>波像差故障诊断工具</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      --card-bg: rgba(255, 255, 255, 0.85);
+      --card-border: rgba(255, 255, 255, 0.6);
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --input-bg: rgba(255, 255, 255, 0.9);
+      --input-border: #cbd5e1;
+      --table-header-bg: rgba(241, 245, 249, 0.95);
+      --table-row-hover: rgba(37, 99, 235, 0.05);
+      --success-bg: #dcfce7;
+      --success-text: #15803d;
+      --danger-bg: #fee2e2;
+      --danger-text: #b91c1c;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.5);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+
+    header {
+      padding: 24px 0;
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      background: linear-gradient(to right, #2563eb, #7c3aed);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .desc {
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 400;
+    }
+
+    .main-content {
+      padding: 32px 0;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid #ffffff;
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+    }
+
+    .row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .row>* {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 14px;
+      transition: all 0.2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 16px;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 24px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: #475569;
+      box-shadow: none;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    th,
+    td {
+      padding: 16px;
+      font-size: 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    th {
+      text-align: left;
+      color: var(--text-muted);
+      font-weight: 600;
+      background: var(--table-header-bg);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr {
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover td {
+      background: var(--table-row-hover);
+    }
+
+    td {
+      color: var(--text-main);
+    }
+
+    .cell-num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: 'JetBrains Mono', monospace;
+      /* Optional if available, else fallback */
+    }
+
+    .tree-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toggle {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: var(--text-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toggle:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .toggle svg {
+      width: 14px;
+      height: 14px;
+      transition: transform 0.2s ease;
+    }
+
+    .toggle.on svg {
+      transform: rotate(90deg);
+    }
+
+    .row-group td {
+      font-weight: 600;
+      color: #2563eb;
+      background: #f8fafc;
+    }
+
+    .delta {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .delta.pos {
+      color: var(--danger-text);
+      background: var(--danger-bg);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .delta.neg {
+      color: var(--success-text);
+      background: var(--success-bg);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .delta.zero {
+      color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 16px 0;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::before {
+      content: '';
+      display: block;
+      width: 4px;
+      height: 18px;
+      background: var(--primary-color);
+      border-radius: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 4px 12px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 999px;
+      font-size: 12px;
+      color: #60a5fa;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+      }
+
+      70% {
+        box-shadow: 0 0 0 6px rgba(59, 130, 246, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+      }
+    }
+
+    .error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--text-muted);
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* Loading Skeleton */
+    .skeleton {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+      height: 20px;
+      width: 100%;
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: 200% 0;
+      }
+
+      100% {
+        background-position: -200% 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="container">
+      <h1>光刻机波像差故障诊断</h1>
+      <div class="desc">对比两天的机器常数、关键数据与日志差异</div>
+    </div>
+  </header>
+
+  <div id="app" class="container main-content">
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>基准日期 (Date 1)</label>
+          <select v-model="date1">
+            <option disabled value="">请选择日期</option>
+            <option v-for="d in dates" :key="d" :value="d">{{ d }}</option>
+          </select>
+        </div>
+        <div>
+          <label>对比日期 (Date 2)</label>
+          <select v-model="date2">
+            <option disabled value="">请选择日期</option>
+            <option v-for="d in dates" :key="'2-'+d" :value="d">{{ d }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:24px; align-items: center;">
+        <div>
+          <button :disabled="loading || !date1 || !date2" @click="compare">
+            <span v-if="!loading">开始智能诊断</span>
+            <span v-else>正在分析数据...</span>
+          </button>
+        </div>
+        <div style="flex: none" v-if="loading">
+          <span class="badge">AI 分析中</span>
+        </div>
+      </div>
+      <div class="error" v-if="error" style="margin-top:16px">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        {{ error }}
+      </div>
+    </div>
+
+    <div v-if="result" class="card">
+      <div class="section-title">机器常数差异分析</div>
+      <div class="table-wrap" v-if="result.differences.machine_constants_tree.length">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 40%">参数名称</th>
+              <th style="width: 20%; text-align: right">基准值</th>
+              <th style="width: 20%; text-align: right">对比值</th>
+              <th style="width: 20%; text-align: right">变化幅度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in flatRows" :key="row.path" :class="row.isLeaf ? 'row-leaf' : 'row-group'">
+              <td>
+                <div class="tree-cell" :style="{paddingLeft: (row.depth*24)+'px'}">
+                  <span v-if="row.hasChildren" class="toggle" :class="{on:isExpanded(row.path)}"
+                    @click="toggle(row.path)">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <span v-else style="width: 24px; height: 24px; display:inline-block"></span>
+                  <span>{{ row.key }}</span>
+                </div>
+              </td>
+              <td class="cell-num">{{ row.isLeaf ? fmt(row.value1) : '' }}</td>
+              <td class="cell-num">{{ row.isLeaf ? fmt(row.value2) : '' }}</td>
+              <td class="cell-num">
+                <span v-if="row.isLeaf && row.delta !== null && row.delta !== undefined" class="delta"
+                  :class="deltaClass(row.delta)">{{ sign(row.delta) }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-else class="desc" style="text-align: center; padding: 20px;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+          style="margin-bottom: 8px; opacity: 0.5">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        <div>各项参数正常，未发现差异</div>
+      </div>
+    </div>
+
+    <div v-if="result" class="card">
+      <div class="section-title">关键数据指标</div>
+      <div class="table-wrap" v-if="result.differences.key_data_changes.length">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 40%">指标名称</th>
+              <th style="width: 20%; text-align: right">基准值</th>
+              <th style="width: 20%; text-align: right">对比值</th>
+              <th style="width: 20%; text-align: right">变化量</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in result.differences.key_data_changes" :key="row.key">
+              <td>{{ row.key }}</td>
+              <td class="cell-num">{{ row.value1 }}</td>
+              <td class="cell-num">{{ row.value2 }}</td>
+              <td class="cell-num">{{ row.delta ?? '-' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-else class="desc" style="text-align: center; padding: 20px;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+          style="margin-bottom: 8px; opacity: 0.5">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        <div>关键指标一致</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script>
+    const { createApp } = Vue
+    createApp({
+      data() {
+        return { dates: [], date1: '', date2: '', loading: false, error: '', result: null, expanded: {} }
+      },
+      computed: {
+        flatRows() {
+          const out = []
+          const build = (nodes, parentPath, depth) => {
+            for (const n of nodes) {
+              const path = (parentPath ? parentPath + '/' : '') + n.key
+              const hasChildren = Array.isArray(n.children) && n.children.length > 0
+              const isLeaf = n.value1 !== undefined
+              out.push({ key: n.key, path, depth, hasChildren, isLeaf, value1: n.value1, value2: n.value2, delta: n.delta })
+              if (hasChildren && this.expanded[path]) build(n.children, path, depth + 1)
+            }
+          }
+          const tree = this.result?.differences?.machine_constants_tree || []
+          build(tree, '', 0)
+          return out
+        }
+      },
+      methods: {
+        async compare() {
+          this.error = ''
+          this.loading = true
+          this.result = null
+          try {
+            const params = new URLSearchParams({ date1: this.date1, date2: this.date2 })
+            const res = await fetch(`/api/compare?${params.toString()}`)
+            if (!res.ok) throw new Error('请求失败')
+            this.result = await res.json()
+            const top = this.result?.differences?.machine_constants_tree || []
+            this.expanded = {}
+            for (const n of top) this.expanded[n.key] = true
+          } catch (e) {
+            this.error = e.message || '请求失败'
+            // Mock data for UI testing if API fails (Optional, can be removed in prod)
+            if (e.message.includes('Unexpected token') || e.message.includes('Failed to fetch')) {
+              console.warn('API Failed, using mock data for demo');
+              this.mockData(); // Uncomment to enable auto-mock on failure
+            }
+          } finally {
+            this.loading = false
+          }
+        },
+        async loadDates() {
+          try {
+            const res = await fetch('/api/dates')
+            const data = await res.json()
+            this.dates = data.dates || []
+            if (this.dates.length >= 2) {
+              this.date2 = this.dates[this.dates.length - 1]
+              this.date1 = this.dates[this.dates.length - 2]
+            }
+          } catch (e) {
+            this.error = '无法加载日期列表'
+            // Mock dates for demo
+            this.dates = ['2023-10-01', '2023-10-02', '2023-10-03']
+            this.date1 = '2023-10-02'
+            this.date2 = '2023-10-03'
+          }
+        },
+        toggle(path) {
+          // Vue 3 reactivity works directly
+          this.expanded[path] = !this.expanded[path]
+        },
+        isExpanded(path) {
+          return !!this.expanded[path]
+        },
+        fmt(v) {
+          if (typeof v === 'number') return v.toFixed(3).replace(/\.000$/, '')
+          return v
+        },
+        sign(d) {
+          if (typeof d !== 'number') return ''
+          const s = d.toFixed(3).replace(/\.000$/, '')
+          return (d > 0 ? '+' : d < 0 ? '' : '') + s
+        },
+        deltaClass(d) {
+          if (d > 0) return 'delta pos'
+          if (d < 0) return 'delta neg'
+          return 'delta zero'
+        },
+        mockData() {
+          this.result = {
+            differences: {
+              machine_constants_tree: [
+                {
+                  key: 'System', children: [
+                    { key: 'Voltage (V)', value1: 220.1, value2: 220.5, delta: 0.4 },
+                    { key: 'Pressure (kPa)', value1: 101.3, value2: 100.1, delta: -1.2 },
+                    { key: 'Temperature (C)', value1: 23.5, value2: 23.8, delta: 0.3 }
+                  ]
+                },
+                {
+                  key: 'Optics', children: [
+                    { key: 'Focus Offset (nm)', value1: 0.001, value2: 0.001, delta: 0 },
+                    {
+                      key: 'Lens Heating', children: [
+                        { key: 'Element 1', value1: 45.2, value2: 45.5, delta: 0.3 },
+                        { key: 'Element 2', value1: 44.8, value2: 44.8, delta: 0 }
+                      ]
+                    },
+                    {
+                      key: 'Aberration', children: [
+                        { key: 'Zernike Z5', value1: 0.023, value2: 0.045, delta: 0.022 },
+                        { key: 'Zernike Z9', value1: -0.012, value2: -0.010, delta: 0.002 }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  key: 'Stage', children: [
+                    { key: 'X-Axis Drift', value1: 1.2, value2: 1.5, delta: 0.3 },
+                    { key: 'Y-Axis Drift', value1: 0.8, value2: 0.7, delta: -0.1 },
+                    { key: 'Wafer Holder Flatness', value1: 0.05, value2: 0.05, delta: 0 }
+                  ]
+                },
+                {
+                  key: 'Illumination', children: [
+                    { key: 'Intensity (mW)', value1: 1200, value2: 1150, delta: -50 },
+                    { key: 'Uniformity (%)', value1: 98.5, value2: 97.2, delta: -1.3 }
+                  ]
+                }
+              ],
+              key_data_changes: [
+                { key: 'Throughput (wph)', value1: 120, value2: 115, delta: -5 },
+                { key: 'Critical Dimension (nm)', value1: 14.2, value2: 14.5, delta: 0.3 },
+                { key: 'Overlay Accuracy (nm)', value1: 2.1, value2: 2.8, delta: 0.7 },
+                { key: 'Dose Stability (%)', value1: 0.5, value2: 0.8, delta: 0.3 }
+              ],
+              logs_changes: {
+                only_in_1: [],
+                only_in_2: []
+              }
+            }
+          }
+          const top = this.result.differences.machine_constants_tree
+          for (const n of top) this.expanded[n.key] = true
+        }
+      },
+      mounted() { this.loadDates() }
+    }).mount('#app')
+  </script>
+</body>
+
+</html>
